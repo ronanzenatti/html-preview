@@ -1,0 +1,6 @@
+node_modules
+.superpowers
+public/shell.js
+public/render/sw.js
+.vercel
+test-results
