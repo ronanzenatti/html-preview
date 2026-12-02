@@ -9,7 +9,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   event.respondWith((async () => {
     let clientUrl = null;
-    const id = event.clientId || event.resultingClientId;
+    const id = event.clientId;
     if (id) {
       const client = await self.clients.get(id);
       clientUrl = client ? client.url : null;

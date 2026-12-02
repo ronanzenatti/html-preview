@@ -78,3 +78,14 @@ test('repositório com Index.html (maiúsculo) abre direto o site', async ({ pag
   await expect(page.locator('iframe')).toHaveAttribute('src', /\/Index\.html$/);
   await expect.poll(() => frame.locator('img').first().evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
 });
+
+test('segunda visita (Service Worker já instalado) também renderiza', async ({ page }) => {
+  const url = '/?url=https://github.com/AntonioVilas/projeto-integrador-flexbox';
+  for (let i = 0; i < 3; i++) {
+    await page.goto(url);
+    await expect(page.frameLocator('iframe').locator('h1.introducao')).toContainText('Novos valores', { timeout: 20_000 });
+  }
+  // e outro repositório depois, ainda com o SW ativo
+  await page.goto('/?url=https://github.com/ifleug/Fatec-Curso-CSS-FlexBox');
+  await expect(page.frameLocator('iframe').locator('h1.introducao')).toContainText('Tudo o que você precisa', { timeout: 20_000 });
+});
