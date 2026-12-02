@@ -6,20 +6,25 @@
 <script>
 (async () => {
   const m = document.getElementById('m');
+  let retry;
+  const say = (step) => { if (step === 'error') clearTimeout(retry); try { if (parent !== window) parent.postMessage({ htmlpreview: 'boot', step }, '*'); } catch (_) {} };
+  say('start');
+  retry = setTimeout(() => location.reload(), 12000); // rede lenta: tenta de novo
   // window.name vive só nesta aba (não é armazenamento persistente); limita os recarregamentos.
   const tries = Number((/^boot(\d)$/.exec(window.name) || [])[1] || 0);
-  if (tries >= 3) { window.name = ''; m.textContent = 'Não foi possível iniciar o Service Worker. Recarregue a página (Ctrl+F5).'; return; }
+  if (tries >= 3) { window.name = ''; say('error'); m.textContent = 'Não foi possível iniciar o Service Worker. Recarregue a página (Ctrl+F5).'; return; }
   window.name = 'boot' + (tries + 1);
-  if (!('serviceWorker' in navigator)) { m.textContent = 'Seu navegador não suporta Service Workers, necessários para a pré-visualização.'; return; }
+  if (!('serviceWorker' in navigator)) { say('error'); m.textContent = 'Seu navegador não suporta Service Workers, necessários para a pré-visualização.'; return; }
   try {
     const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
     const sw = reg.installing || reg.waiting || reg.active;
     if (sw && sw.state !== 'activated') {
       await new Promise((ok) => sw.addEventListener('statechange', () => sw.state === 'activated' && ok()));
     }
+    say('activated');
     if (navigator.serviceWorker.controller) { location.reload(); return; }
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
     setTimeout(() => location.reload(), 1500);
-  } catch (e) { m.textContent = 'Falha ao iniciar a pré-visualização: ' + e.message; }
+  } catch (e) { say('error'); m.textContent = 'Falha ao iniciar a pré-visualização: ' + e.message; }
 })();
 </script></body></html>

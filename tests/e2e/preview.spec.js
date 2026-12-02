@@ -89,3 +89,24 @@ test('segunda visita (Service Worker já instalado) também renderiza', async ({
   await page.goto('/?url=https://github.com/ifleug/Fatec-Curso-CSS-FlexBox');
   await expect(page.frameLocator('iframe').locator('h1.introducao')).toContainText('Tudo o que você precisa', { timeout: 20_000 });
 });
+
+test('loader com etapas aparece enquanto carrega e some quando o site está pronto', async ({ page }) => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  await page.route('**/api/resolve*', async (route) => { await gate; await route.continue(); });
+  await page.goto('/?url=https://github.com/AntonioVilas/projeto-integrador-flexbox');
+  const loader = page.locator('[data-loader]');
+  await expect(loader).toBeVisible();
+  await expect(loader).toContainText('Carregando o site');
+  await expect(loader.locator('[data-step="1"]')).toHaveAttribute('data-state', 'active');
+  await expect(loader.locator('[data-step="1"]')).toContainText('Consultando o GitHub');
+  release();
+  await expect(page.frameLocator('iframe').locator('h1.introducao')).toContainText('Novos valores', { timeout: 30_000 });
+  await expect(loader).toHaveCount(0);
+});
+
+test('loader mostra as etapas do ambiente numa primeira visita (Service Worker novo)', async ({ page }) => {
+  await page.goto('/?url=https://github.com/AntonioVilas/projeto-integrador-flexbox');
+  await expect(page.frameLocator('iframe').locator('h1.introducao')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('[data-loader]')).toHaveCount(0);
+});

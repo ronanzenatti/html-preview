@@ -1,6 +1,7 @@
 import { parseGithubUrl } from '../shared/github-url.js';
 import { buildFrameSrc, refresh } from './frame.js';
 import { createBar } from './bar.js';
+import { createLoader } from './loader.js';
 import { createMissingPanel, missingPathFromUrl, suggestPath } from './missing.js';
 
 const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads';
@@ -83,6 +84,8 @@ export async function start(env) {
   if (!parsed) return showForm(doc, app, 'Link inválido. Use https://github.com/usuario/repositorio');
 
   const { owner, repo } = parsed;
+  const loader = createLoader(doc.body);
+  loader.activate(1);
   const qs = new URLSearchParams({ owner, repo, kind: parsed.kind, rest: parsed.rest }).toString();
   const fetchResolve = async () => {
     const res = await doFetch(`/api/resolve?${qs}`);
@@ -98,6 +101,7 @@ export async function start(env) {
     data = { error: 'github_unavailable' };
   }
   if (!res.ok) {
+    if (data.error !== 'github_unavailable' && res.status !== 502) loader.remove();
     if (data.error === 'repo_not_found') return showMessage(doc, app, 'Repositório não encontrado ou privado', `${owner}/${repo}`);
     if (data.error === 'ref_not_found') return showMessage(doc, app, 'Branch, tag ou commit não encontrado', parsed.rest);
     if (data.error === 'no_html') return showMessage(doc, app, 'Nenhum arquivo .html encontrado neste repositório', `${owner}/${repo}`);
@@ -108,7 +112,8 @@ export async function start(env) {
       return showMessage(doc, app, 'Erro ao carregar o repositório', 'Tente novamente em instantes.');
     }
   }
-  if (!data.file) return showFileList(doc, app, data);
+  if (!data.file) { loader.remove(); return showFileList(doc, app, data); }
+  loader.activate(2);
 
   const state = { renderOrigin, owner, repo, ref: data.ref, sha: data.sha, dir: data.dir, file: data.file, files: data.files, limited };
   app.replaceChildren();
@@ -121,9 +126,20 @@ export async function start(env) {
   const repoUrl = `https://github.com/${owner}/${repo}/tree/${state.ref}${state.dir ? '/' + state.dir : ''}`;
   const missing = createMissingPanel(app);
   const win = env.window || doc.defaultView;
+  const BOOT_TEXT = { start: 'registrando o Service Worker…', activated: 'ativado, recarregando…' };
+  let bootSeen = false;
+  frame.addEventListener('load', () => {
+    if (bootSeen) { bootSeen = false; loader.activate(3); } else loader.finish();
+  });
   win.addEventListener('message', (e) => {
     if (e.origin !== renderOrigin || e.source !== frame.contentWindow) return;
     const d = e.data;
+    if (d && d.htmlpreview === 'boot') {
+      if (d.step === 'error') return loader.finish();
+      bootSeen = true;
+      return loader.activate(2, BOOT_TEXT[d.step]);
+    }
+    if (d && d.htmlpreview === 'ready') return loader.finish();
     if (!d || d.htmlpreview !== 'missing' || typeof d.url !== 'string') return;
     const p = missingPathFromUrl(d.url, renderOrigin, state);
     if (p) missing.add(p, suggestPath(p, state.files));

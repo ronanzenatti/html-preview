@@ -1,7 +1,7 @@
 export const REPORTER_MARK = 'data-htmlpreview-reporter';
 
 // Avisa a página que embute o iframe (a ferramenta) quando algum recurso não carrega.
-const SCRIPT = `<script ${REPORTER_MARK}>(function(){if(parent===window)return;var s={};addEventListener('error',function(e){var t=e.target;if(!t||t===window||!t.tagName)return;var u=t.currentSrc||t.src||t.href;if(!u||s[u])return;s[u]=1;try{parent.postMessage({htmlpreview:'missing',url:String(u)},'*')}catch(_){}},true)})();</script>`;
+const SCRIPT = `<script ${REPORTER_MARK}>(function(){if(parent===window)return;var s={};addEventListener('error',function(e){var t=e.target;if(!t||t===window||!t.tagName)return;var u=t.currentSrc||t.src||t.href;if(!u||s[u])return;s[u]=1;try{parent.postMessage({htmlpreview:'missing',url:String(u)},'*')}catch(_){}},true);document.addEventListener('DOMContentLoaded',function(){try{parent.postMessage({htmlpreview:'ready'},'*')}catch(_){}})})();</script>`;
 
 /** Insere o script o mais cedo possível sem desfazer o doctype (que evita o modo quirks). */
 export function injectReporter(html) {
