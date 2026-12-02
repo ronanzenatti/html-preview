@@ -1,0 +1,21 @@
+:root { --bar-h: 0px; color-scheme: light dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+iframe { position: fixed; top: var(--bar-h); left: 0; width: 100%; height: calc(100% - var(--bar-h)); border: 0; background: #fff; }
+[data-bar] { position: fixed; top: 0; left: 0; right: 0; height: 44px; z-index: 10; display: flex; align-items: center; gap: 12px;
+  padding: 0 52px 0 12px; background: #111827; color: #f9fafb; font-size: 14px; white-space: nowrap; overflow-x: auto; }
+[data-bar][hidden] { display: none; }
+[data-bar] a { color: #93c5fd; text-decoration: none; }
+[data-bar] a:hover { text-decoration: underline; }
+[data-bar] .bar-repo { font-weight: 600; margin-right: auto; color: #fff; }
+[data-bar] .bar-notice { color: #fcd34d; }
+[data-bar] .bar-status { color: #9ca3af; }
+[data-bar] button { font: inherit; padding: 2px 10px; border-radius: 6px; border: 1px solid #4b5563; background: #1f2937; color: inherit; cursor: pointer; }
+[data-bar-toggle] { position: fixed; top: 8px; right: 8px; z-index: 11; width: 28px; height: 28px; padding: 0; border-radius: 50%;
+  border: 1px solid #4b5563; background: #111827; color: #fff; cursor: pointer; opacity: .45; transition: opacity .15s; }
+[data-bar-toggle]:hover, [data-bar-toggle]:focus-visible { opacity: 1; }
+.home { max-width: 640px; margin: 10vh auto; padding: 0 20px; }
+.home form { display: flex; gap: 8px; }
+.home input { flex: 1; padding: 10px 12px; font: inherit; }
+.home button { padding: 10px 18px; font: inherit; cursor: pointer; }
+.error { color: #b91c1c; }
