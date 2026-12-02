@@ -4,3 +4,6 @@ public/shell.js
 public/render/sw.js
 .vercel
 test-results
+
+.vercel
+.env*
