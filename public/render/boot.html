@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Carregando…</title>
+<style>body{font:16px system-ui;color:#555;display:grid;place-items:center;height:100vh;margin:0}</style></head>
+<body><p id="m">Carregando…</p>
+<script>
+(async () => {
+  const m = document.getElementById('m');
+  // window.name vive só nesta aba (não é armazenamento persistente); limita os recarregamentos.
+  const tries = Number((/^boot(\d)$/.exec(window.name) || [])[1] || 0);
+  if (tries >= 3) { window.name = ''; m.textContent = 'Não foi possível iniciar o Service Worker. Recarregue a página (Ctrl+F5).'; return; }
+  window.name = 'boot' + (tries + 1);
+  if (!('serviceWorker' in navigator)) { m.textContent = 'Seu navegador não suporta Service Workers, necessários para a pré-visualização.'; return; }
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    const sw = reg.installing || reg.waiting || reg.active;
+    if (sw && sw.state !== 'activated') {
+      await new Promise((ok) => sw.addEventListener('statechange', () => sw.state === 'activated' && ok()));
+    }
+    if (navigator.serviceWorker.controller) { location.reload(); return; }
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
+    setTimeout(() => location.reload(), 1500);
+  } catch (e) { m.textContent = 'Falha ao iniciar a pré-visualização: ' + e.message; }
+})();
+</script></body></html>
