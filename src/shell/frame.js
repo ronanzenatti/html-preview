@@ -14,6 +14,7 @@ export async function refresh(state, frame, fetchResolve) {
   state.sha = data.sha;
   if (data.ref) state.ref = data.ref;
   if (data.file) state.file = data.file;
+  if (data.files) state.files = data.files;
   state.limited = false;
   frame.src = buildFrameSrc(state.renderOrigin, state);
   return true;

@@ -53,6 +53,28 @@ describe('handler', () => {
     const res = await call('owner=o&repo=r&kind=repo&rest=');
     expect(await res.json()).toMatchObject({ ref: 'main', dir: '', file: 'index.html' });
   });
+  it('devolve a lista de todos os arquivos', async () => {
+    mockGithub({ tree: ['index.html', 'img/a.png'] });
+    const res = await call('owner=o&repo=r&kind=repo&rest=');
+    expect((await res.json()).files).toEqual(['index.html', 'img/a.png']);
+  });
+  it('Index.html com maiúscula é reconhecido como página inicial', async () => {
+    mockGithub({ tree: ['Index.html', 'style.css'] });
+    const res = await call('owner=o&repo=r&kind=repo&rest=');
+    expect(await res.json()).toMatchObject({ file: 'Index.html', dir: '' });
+  });
+  it('prefere index.html exato quando há variações', async () => {
+    mockGithub({ tree: ['INDEX.HTML', 'index.html'] });
+    expect((await (await call('owner=o&repo=r&kind=repo&rest=')).json()).file).toBe('index.html');
+  });
+  it('um único .html na pasta vira a página inicial', async () => {
+    mockGithub({ tree: ['principal.html', 'sub/outra.html'] });
+    expect((await (await call('owner=o&repo=r&kind=repo&rest=')).json()).file).toBe('principal.html');
+  });
+  it('vários .html sem index continuam listando', async () => {
+    mockGithub({ tree: ['a.html', 'b.html'] });
+    expect((await (await call('owner=o&repo=r&kind=repo&rest=')).json()).file).toBeNull();
+  });
   it('blob com arquivo específico', async () => {
     mockGithub({ tree: ['a/b.html'] });
     const res = await call('owner=o&repo=r&kind=blob&rest=main/a/b.html');

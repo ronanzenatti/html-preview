@@ -23,6 +23,19 @@ export async function resolveRefAndPath(rest, kind, tryRef, defaultBranch) {
   return null;
 }
 
+/**
+ * Página inicial de uma pasta: `index.html` exato; senão `index.html`/`index.htm`
+ * em qualquer caixa (Windows não diferencia, o GitHub sim); senão o único .html da pasta.
+ */
+export function pickIndex(htmlFiles, dir) {
+  const prefix = dir ? `${dir}/` : '';
+  const inDir = htmlFiles.filter((f) => f.startsWith(prefix) && !f.slice(prefix.length).includes('/'));
+  const name = (f) => f.slice(prefix.length);
+  return inDir.find((f) => name(f) === 'index.html')
+    || inDir.find((f) => /^index\.html?$/i.test(name(f)))
+    || (inDir.length === 1 ? inDir[0] : null);
+}
+
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -71,12 +84,12 @@ export default async function handler(request) {
       dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
     } else {
       dir = found.path.replace(/\/+$/, '');
-      const idx = dir ? `${dir}/index.html` : 'index.html';
-      if (htmlFiles.includes(idx)) file = idx;
+      file = pickIndex(htmlFiles, dir);
     }
     if (!file && !htmlFiles.length) return json({ error: 'no_html' }, 404);
 
-    return json({ owner, repo, ref: found.ref, sha: found.sha, dir, file, htmlFiles }, 200, { 'Cache-Control': SUCCESS_CACHE });
+    const files = tree.filter((t) => t.type === 'blob').map((t) => t.path).slice(0, 5000);
+    return json({ owner, repo, ref: found.ref, sha: found.sha, dir, file, htmlFiles, files }, 200, { 'Cache-Control': SUCCESS_CACHE });
   } catch (e) {
     if (!(e instanceof GithubDown)) throw e;
     const fallbackRef = kind !== 'repo' && rest ? rest.split('/')[0] : 'main';

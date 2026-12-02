@@ -1,5 +1,6 @@
 import { mimeFor } from '../shared/mime.js';
 import { upstreamUrls } from './map.js';
+import { injectReporter } from './inject.js';
 
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -27,7 +28,8 @@ async function firstOk(info) {
 export async function serveFile(info, requestUrl) {
   const { res, status } = await firstOk(info);
   if (res) {
-    return new Response(res.body, {
+    const isHtml = /\.html?$/i.test(info.path);
+    return new Response(isHtml ? injectReporter(await res.text()) : res.body, {
       status: 200,
       headers: {
         'Content-Type': mimeFor(info.path),

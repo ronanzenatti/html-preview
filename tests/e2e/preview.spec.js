@@ -60,3 +60,21 @@ test('link inválido mostra erro e formulário', async ({ page }) => {
   await expect(page.locator('body')).toContainText('Link inválido');
   await expect(page.locator('input[name=url]')).toBeVisible();
 });
+
+test('avisa sobre CSS não encontrado e sugere o caminho certo', async ({ page }) => {
+  // Toninha-salgados pede css/style.css, mas o arquivo está na raiz
+  await page.goto('/?url=https://github.com/Gabriel2210-byte/Toninha-salgados');
+  const box = page.locator('[data-missing]');
+  await expect(box).toBeVisible({ timeout: 30_000 });
+  await expect(box).toContainText('css/style.css');
+  await expect(box).toContainText('Você quis dizer');
+  await expect(box).toContainText('style.css?');
+});
+
+test('repositório com Index.html (maiúsculo) abre direto o site', async ({ page }) => {
+  await page.goto('/?url=https://github.com/ifleug/Fatec-Curso-CSS-FlexBox');
+  const frame = page.frameLocator('iframe');
+  await expect(frame.locator('body')).not.toBeEmpty({ timeout: 30_000 });
+  await expect(page.locator('iframe')).toHaveAttribute('src', /\/Index\.html$/);
+  await expect.poll(() => frame.locator('img').first().evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
+});

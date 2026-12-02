@@ -1,6 +1,7 @@
 import { parseGithubUrl } from '../shared/github-url.js';
 import { buildFrameSrc, refresh } from './frame.js';
 import { createBar } from './bar.js';
+import { createMissingPanel, missingPathFromUrl, suggestPath } from './missing.js';
 
 const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads';
 
@@ -109,7 +110,7 @@ export async function start(env) {
   }
   if (!data.file) return showFileList(doc, app, data);
 
-  const state = { renderOrigin, owner, repo, ref: data.ref, sha: data.sha, dir: data.dir, file: data.file, limited };
+  const state = { renderOrigin, owner, repo, ref: data.ref, sha: data.sha, dir: data.dir, file: data.file, files: data.files, limited };
   app.replaceChildren();
   const frame = h(doc, 'iframe', { title: `${owner}/${repo}`, sandbox: SANDBOX, referrerpolicy: 'no-referrer' });
   frame.setAttribute('src', buildFrameSrc(renderOrigin, state));
@@ -118,6 +119,16 @@ export async function start(env) {
 
   const sha7 = limited ? 'sem commit fixo' : state.sha.slice(0, 7);
   const repoUrl = `https://github.com/${owner}/${repo}/tree/${state.ref}${state.dir ? '/' + state.dir : ''}`;
+  const missing = createMissingPanel(app);
+  const win = env.window || doc.defaultView;
+  win.addEventListener('message', (e) => {
+    if (e.origin !== renderOrigin || e.source !== frame.contentWindow) return;
+    const d = e.data;
+    if (!d || d.htmlpreview !== 'missing' || typeof d.url !== 'string') return;
+    const p = missingPathFromUrl(d.url, renderOrigin, state);
+    if (p) missing.add(p, suggestPath(p, state.files));
+  });
+
   const bar = createBar(app, {
     repoUrl,
     label: `${owner}/${repo} @ ${state.ref} (${sha7})`,
@@ -127,6 +138,7 @@ export async function start(env) {
       bar.setStatus('Verificando…');
       try {
         const changed = await refresh(state, frame, fetchResolve);
+        if (changed) missing.clear();
         bar.setStatus(changed ? 'Atualizado!' : 'Já está na versão mais recente.');
       } catch {
         bar.setStatus('Falha ao atualizar.');
